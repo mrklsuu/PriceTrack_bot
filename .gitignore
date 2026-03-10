@@ -1,6 +1,7 @@
 # env
 .env
 
+
 # python
 __pycache__/
 *.pyc
@@ -11,3 +12,6 @@ venv/
 # IDE
 *.idea/
 *.vscode/
+
+# system files
+.DS_Store

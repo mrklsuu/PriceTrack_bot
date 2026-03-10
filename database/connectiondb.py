@@ -1,6 +1,7 @@
-from sqlalchemy import create_engine
+from sqlalchemy.ext.asyncio import create_async_engine
 from pydantic_settings import BaseSettings, SettingsConfigDict
-import asyncpg
+from sqlalchemy import text
+import asyncio
 
 
 class BDsettings(BaseSettings):
@@ -16,7 +17,23 @@ class BDsettings(BaseSettings):
         #postgresqltasyncpg://arseniisheidin:@localhost:5432/TelegramBot
         return f'postgresql+asyncpg://{self.DB_USER}:{self.DB_PASS}@{self.DB_HOST}:{self.DB_PORT}/{self.DB_NAME}'
 
-settings = BDsettings
+
+settings = BDsettings()
 url = settings.database_url
 
-print(url)
+engine = create_async_engine(
+        url,
+        echo=False,
+        # pool_size=5,
+        # max_overflow=10
+    )
+
+async def connection_async():
+    async with engine.connect() as conn:
+        result = await conn.execute(text('SELECT VERSION()'))
+        print(f"{result.all()=}")
+
+
+asyncio.run(connection_async())
+
+
