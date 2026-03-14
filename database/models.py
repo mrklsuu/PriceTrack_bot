@@ -1,11 +1,18 @@
-from sqlalchemy import Table, String, Integer, Column, MetaData
+from sqlalchemy import String, Integer, Float, Column, ForeignKey, VARCHAR
+from .connectiondb import Base
 
-metadata_obj = MetaData()
+
+class Users(Base):
+    __tablename__ = 'users'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(VARCHAR(255), unique=True, nullable=False)
 
 
-users_table = Table(
-    "users",
-    metadata_obj,
-    Column("id", Integer, primary_key=True),
-    Column("telegram_id", String, unique=True),
-)
+class Products(Base):
+    __tablename__ = 'products'
+    id = Column(Integer, primary_key=True)
+    user_id = Column(VARCHAR(255), ForeignKey('users.user_id'), nullable=False)
+    product = Column(VARCHAR(255))
+    new_price = Column(Float)
+    last_price = Column(Float)
+
