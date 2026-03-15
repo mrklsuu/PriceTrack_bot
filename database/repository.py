@@ -1,4 +1,4 @@
-from sqlalchemy import text, insert, select
+from sqlalchemy import text, insert, select, exists, func
 from .connectiondb import engine, session
 from .models import Base, Users, Products
 
@@ -11,7 +11,7 @@ async def connection_async():
 
 async def create_tables():
     async with engine.begin() as conn:
-        # await conn.run_sync(Base.metadata.drop_all)
+        await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
 
 
@@ -26,10 +26,11 @@ async def insert_to_users_table(userid: str):
             await sess.rollback()
             raise exep
         finally:
-            sess.close()
+            await sess.close()
 
-async def insert_product(flag):
-    product_pos = Products(user_id="Misha", product="Iphone 4s", new_price=423424, last_price=54254)
+
+async def insert_product(user_id: str, product: str, url: str):
+    product_pos = Products(user_id=user_id, product=product,url=url, new_price=423424, last_price=54254)
     async with session() as sess:
         try:
             sess.add(product_pos)
@@ -39,4 +40,13 @@ async def insert_product(flag):
             await sess.rollback()
             raise exep
         finally:
-            sess.close()
+            await sess.close()
+
+
+async def is_user(user_id: str):
+    async with session() as sess:
+
+        exists_user = await sess.execute(select(Users).where(Users.user_id == user_id))
+        has_data = exists_user.scalar_one_or_none()
+
+        return has_data is not None

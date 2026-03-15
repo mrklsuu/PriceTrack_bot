@@ -1,11 +1,10 @@
 import asyncio
-from database.repository import create_tables, insert_to_users_table, insert_product
+from database.repository import create_tables
+from bot.connectionbot import dp, bot_url
 
 
 async def main():
     await create_tables()
-    await insert_to_users_table()
-    await insert_product()
-
+    await dp.start_polling(bot_url)
 
 asyncio.run(main())
