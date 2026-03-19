@@ -1,4 +1,3 @@
-
 from generalsettings import Settings
 from aiogram import Bot, Dispatcher
 from bot.handlers import router

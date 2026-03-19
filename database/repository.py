@@ -1,6 +1,9 @@
 from sqlalchemy import text, insert, select, exists, func
-from .connectiondb import engine, session
-from .models import Base, Users, Products
+from sqlalchemy.orm import defer
+from sqlalchemy.util import await_only
+
+from database.connectiondb import engine, session
+from database.models import Base, Users, Products
 
 
 async def connection_async():
@@ -11,7 +14,7 @@ async def connection_async():
 
 async def create_tables():
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+        # await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
 
 
@@ -50,3 +53,35 @@ async def is_user(user_id: str):
         has_data = exists_user.scalar_one_or_none()
 
         return has_data is not None
+
+
+
+async def take_products(user_id_: str, page: int):
+    list_of_products = []
+
+    async with session() as sess:
+        stmt = select(Products).order_by(Products.id)
+        result = await sess.execute(stmt)
+        positions = result.scalars().all()
+        if len(positions) != 0:
+            for product in positions:
+                if product.user_id == user_id_:
+                    list_of_products.append([product.product, product.id])
+            start = page * 3
+            end = start + 3
+            return list_of_products[start:end]
+
+        return None
+
+
+async def take_product_info(id_):
+    async with session() as sess:
+        stmt = select(Products).order_by(Products.id)
+        result = await sess.execute(stmt)
+        positions = result.scalars().all()
+        if len(positions) != 0:
+            for i in range(len(positions)):
+                if str(positions[i].id) == id_:
+                    return positions[i].url
+
+        return None

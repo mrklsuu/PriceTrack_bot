@@ -8,7 +8,7 @@ url = settings.database_url
 
 engine = create_async_engine(
         url,
-        echo=True,
+        # echo=True,
         # pool_size=5,
         # max_overflow=10
     )
