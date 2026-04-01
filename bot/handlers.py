@@ -1,17 +1,17 @@
-from pyexpat.errors import messages
-
 from aiogram import Router, types, F
-from aiogram.types import CallbackQuery
 
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
+
 from bot.keyboards import main_menu_kb, inline_kb, remove_kb, products_inline_kb
-from database.repository import insert_to_users_table, is_user, insert_product, take_products, take_product_info
+from database.repository import insert_to_users_table, is_user, insert_product, take_products, take_product_info, delete_products
 
 class Survey(StatesGroup):
     waiting_product = State()
     select_product = State()
+    deleting_product = State()
+
 router = Router()
 
 async def is_registered(message: types.Message):
@@ -31,7 +31,6 @@ async def command_start_handler(message: types.Message, state: FSMContext):
 
 
 @router.message(F.text == "➕ Добавить товар")
-# @router.message(F.text == "ℹ️ Помощь")
 async def buttons_handler(message: types.Message, state: FSMContext):
     await is_registered(message)
     await message.answer("Отправь ссылку на товар", reply_markup=remove_kb)
@@ -45,16 +44,12 @@ async def save_product_handler(message: types.Message, state: FSMContext):
 
     await is_registered(message)
 
-    if not url:
-        await message.answer('❌ отправь ссылку текстом!')
-        return
-
     if url.startswith("http://") or url.startswith("https://"):
         await insert_product(user_id=user_id, product='lol', url=url)
         await message.answer("✅ Товар добавлен", reply_markup=main_menu_kb())
         await state.clear()
     else:
-        await message.answer('❌ неправильная ссылка, отправь еще раз!')
+        await message.answer('❌ неправильная ссылка или формат ссылки, отправь еще раз!')
 
 
 
@@ -63,43 +58,56 @@ async def all_products_handler(message: types.Message, state: FSMContext):
     await is_registered(message)
     page = 0
     products = await take_products(message.from_user.username, page)
-    if products is not None:
+    if products:
         await message.answer(text=f'страница: {page+1}\n{' '.join(i[0] for i in products)}',
                              reply_markup=products_inline_kb(products))
 
         await state.set_state(Survey.select_product)
     else:
-        await message.answer(text='У тебя еще нету товаров!')
+        await message.answer(text='❌ У тебя еще нету товаров!')
+
+
+@router.callback_query(Survey.deleting_product)
+async def product_handler(callback: types.CallbackQuery, state: FSMContext):
+        id_data = await state.get_data()
+        await delete_products(id_data['id_user'][1])
+        await callback.message.answer('товар удален ✅',
+                                         reply_markup=main_menu_kb())
 
 
 @router.callback_query(Survey.select_product)
 async def product_handler(callback: types.CallbackQuery, state: FSMContext):
     data = await state.get_data()
     page = data.get("page", 0)
+    title_id = callback.data.split('_')
+    if title_id[0] != "delete":
+        if callback.data == "next_":
+            page += 1
+        elif callback.data == "back_":
+            page -= 1
+        else:
+                await callback.message.edit_text(f'вы выбрали: {title_id[0]}\n'
+                                              f'Ссылка:{await take_product_info(title_id[1])}',
+                                                 reply_markup=inline_kb(title_id[1]))
+                await callback.answer()
+                return
 
-    if callback.data == "next_":
-        page += 1
-    elif callback.data == "back_":
-        page -= 1
+        products = await take_products(callback.from_user.username, page)
+        pretty_names = f'страница: {page+1} \n{' '.join([p[0] for p in products])}'
+
+        if not products:
+            await callback.answer("Больше товаров нет")
+            return
+
+        await state.update_data(page=page, products=products)
+
+        await callback.message.edit_text(
+            pretty_names,
+            reply_markup=products_inline_kb(products)
+        )
     else:
-        title_id = callback.data.split('_')
-        await callback.message.answer(f'вы выбрали: {title_id[0]}\n'
-                                      f'Ссылка:{await take_product_info(title_id[1])}')
-        await callback.answer()
-        return
+        page = 0
+        await state.update_data(id_user=title_id)
+        await state.set_state(Survey.deleting_product)
 
-    products = await take_products(callback.from_user.username, page)
-
-    pretty_names = f'страница: {page+1} \n{' '.join([p[0] for p in products])}'
-
-    if not products:
-        await callback.answer("Больше товаров нет")
-        return
-
-
-    await state.update_data(page=page, products=products)
-
-    await callback.message.edit_text(
-        pretty_names,
-        reply_markup=products_inline_kb(products)
-    )
+# @router.message(F.text == "ℹ️ Помощь")

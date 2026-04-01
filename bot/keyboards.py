@@ -15,10 +15,8 @@ def main_menu_kb():
     return keyboard
 
 
-def inline_kb():
-    button = [
-        InlineKeyboardButton(text='Удалить товар ❌', callback_data='delete_')
-    ]
+def inline_kb(id_product):
+    button = [InlineKeyboardButton(text='Удалить товар ❌', callback_data=f'delete_{id_product}')]
     keyboard = InlineKeyboardMarkup(inline_keyboard=[button])
 
     return keyboard
@@ -29,7 +27,6 @@ def products_inline_kb(page_products):
                                                callback_data=f'back_'))
 
     for i in range(len(page_products)):
-
         button_list.append(InlineKeyboardButton(text=page_products[i][0],
                                                 callback_data=f'{page_products[i][0]}_{page_products[i][1]}'
                                                 ))

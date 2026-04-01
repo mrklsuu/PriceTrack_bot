@@ -1,6 +1,4 @@
-from sqlalchemy import text, insert, select, exists, func
-from sqlalchemy.orm import defer
-from sqlalchemy.util import await_only
+from sqlalchemy import text, insert, select, exists, func, delete
 
 from database.connectiondb import engine, session
 from database.models import Base, Users, Products
@@ -69,6 +67,8 @@ async def take_products(user_id_: str, page: int):
                     list_of_products.append([product.product, product.id])
             start = page * 3
             end = start + 3
+            await sess.commit()
+            await sess.close()
             return list_of_products[start:end]
 
         return None
@@ -84,4 +84,14 @@ async def take_product_info(id_):
                 if str(positions[i].id) == id_:
                     return positions[i].url
 
+
         return None
+
+
+async def delete_products(id_):
+    async with session() as sess:
+        stmt = delete(Products).where(Products.id == int(id_))
+        await sess.execute(stmt)
+        await sess.commit()
+        await sess.close()
+
