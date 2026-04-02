@@ -73,6 +73,7 @@ async def product_handler(callback: types.CallbackQuery, state: FSMContext):
         await delete_products(id_data['id_user'][1])
         await callback.message.answer('товар удален ✅',
                                          reply_markup=main_menu_kb())
+        await state.clear()
 
 
 @router.callback_query(Survey.select_product)
@@ -106,8 +107,12 @@ async def product_handler(callback: types.CallbackQuery, state: FSMContext):
             reply_markup=products_inline_kb(products)
         )
     else:
-        page = 0
         await state.update_data(id_user=title_id)
         await state.set_state(Survey.deleting_product)
 
-# @router.message(F.text == "ℹ️ Помощь")
+@router.message(F.text == "ℹ️ Помощь")
+async def info_help(message: types.Message, state: FSMContext):
+    await state.clear()
+    await message.answer(text='обратная свзяь при возникших трудностях с \nиспользованием/багами/предложениями: '
+                              'arseniiworksh@gmail.com \n'
+                              'или вы можете связаться с нами просто написав текст ниже:')

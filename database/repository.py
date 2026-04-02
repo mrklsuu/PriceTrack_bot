@@ -23,9 +23,9 @@ async def insert_to_users_table(userid: str):
             sess.add(Users(user_id=userid))
             await sess.commit()
 
-        except Exception as exep:
+        except:
             await sess.rollback()
-            raise exep
+            raise
         finally:
             await sess.close()
 
@@ -37,9 +37,9 @@ async def insert_product(user_id: str, product: str, url: str):
             sess.add(product_pos)
             await sess.commit()
 
-        except Exception as exep:
+        except:
             await sess.rollback()
-            raise exep
+            raise
         finally:
             await sess.close()
 
@@ -67,10 +67,11 @@ async def take_products(user_id_: str, page: int):
                     list_of_products.append([product.product, product.id])
             start = page * 3
             end = start + 3
-            await sess.commit()
             await sess.close()
             return list_of_products[start:end]
 
+
+        await sess.close()
         return None
 
 
@@ -82,16 +83,21 @@ async def take_product_info(id_):
         if len(positions) != 0:
             for i in range(len(positions)):
                 if str(positions[i].id) == id_:
+                    await sess.close()
                     return positions[i].url
 
-
+        await sess.close()
         return None
 
 
 async def delete_products(id_):
     async with session() as sess:
-        stmt = delete(Products).where(Products.id == int(id_))
-        await sess.execute(stmt)
-        await sess.commit()
-        await sess.close()
-
+        try:
+            stmt = delete(Products).where(Products.id == int(id_))
+            await sess.execute(stmt)
+            await sess.commit()
+        except:
+            await sess.rollback()
+            raise
+        finally:
+            await sess.close()
