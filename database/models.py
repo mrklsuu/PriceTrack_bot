@@ -11,7 +11,7 @@ class Users(Base):
 class Products(Base):
     __tablename__ = 'products'
     id = Column(Integer, primary_key=True)
-    user_id = Column(VARCHAR(255), ForeignKey('users.user_id'), nullable=False)
+    user_id = Column(VARCHAR(255), ForeignKey('users.user_id'), nullable=False, index=True)
     product = Column(VARCHAR(255))
     url = Column(Text)
     new_price = Column(Float)

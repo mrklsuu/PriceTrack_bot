@@ -3,7 +3,7 @@ from aiogram import Router, types, F
 from aiogram.filters import CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
-
+from parser.parser_factory import ParserFactory
 from bot.keyboards import main_menu_kb, inline_kb, remove_kb, products_inline_kb
 from database.repository import insert_to_users_table, is_user, insert_product, take_products, take_product_info, delete_products
 
@@ -45,11 +45,17 @@ async def save_product_handler(message: types.Message, state: FSMContext):
     await is_registered(message)
 
     if url.startswith("http://") or url.startswith("https://"):
-        await insert_product(user_id=user_id, product='lol', url=url)
-        await message.answer("✅ Товар добавлен", reply_markup=main_menu_kb())
-        await state.clear()
+        factory = ParserFactory(url)
+        parser = factory.create_parser()
+        if parser is None:
+            await message.answer("К сожалению данный сайт не поддерживается", reply_markup=main_menu_kb())
+        else:
+            await parser.run()
+            await insert_product(user_id=user_id, product=parser.get_name(), url=url, new_price=parser.get_price())
+            await message.answer("✅ Товар добавлен", reply_markup=main_menu_kb())
+            await state.clear()
     else:
-        await message.answer('❌ неправильная ссылка или формат ссылки, отправь еще раз!')
+        await message.answer("❌ неправильная ссылка или формат ссылки, отправь еще раз!")
 
 
 
@@ -64,7 +70,7 @@ async def all_products_handler(message: types.Message, state: FSMContext):
 
         await state.set_state(Survey.select_product)
     else:
-        await message.answer(text='❌ У тебя еще нету товаров!')
+        await message.answer(text="❌ У тебя еще нету товаров!")
 
 
 @router.callback_query(Survey.deleting_product)
@@ -87,14 +93,20 @@ async def product_handler(callback: types.CallbackQuery, state: FSMContext):
         elif callback.data == "back_":
             page -= 1
         else:
-                await callback.message.edit_text(f'вы выбрали: {title_id[0]}\n'
-                                              f'Ссылка:{await take_product_info(title_id[1])}',
-                                                 reply_markup=inline_kb(title_id[1]))
+                product_values = await take_product_info(title_id[1])
+                print(product_values)
+                await callback.message.edit_text(
+                                                    f"Название: {title_id[0]}     |    "
+                                                     f"Цена сейчас: {product_values[1]}\n"
+                                                     f"Ссылка:{product_values[0]}",
+                                                     reply_markup=inline_kb(title_id[1])
+                                                 )
+
                 await callback.answer()
                 return
 
         products = await take_products(callback.from_user.username, page)
-        pretty_names = f'страница: {page+1} \n{' '.join([p[0] for p in products])}'
+        pretty_names = f"страница: {page+1} \n{' '.join([p[0] for p in products])}"
 
         if not products:
             await callback.answer("Больше товаров нет")
@@ -113,6 +125,6 @@ async def product_handler(callback: types.CallbackQuery, state: FSMContext):
 @router.message(F.text == "ℹ️ Помощь")
 async def info_help(message: types.Message, state: FSMContext):
     await state.clear()
-    await message.answer(text='обратная свзяь при возникших трудностях с \nиспользованием/багами/предложениями: '
-                              'arseniiworksh@gmail.com \n'
-                              'или вы можете связаться с нами просто написав текст ниже:')
+    await message.answer(text="обратная свзяь при возникших трудностях с \nиспользованием/багами/предложениями: "
+                              "arseniiworksh@gmail.com \n"
+                              "или вы можете связаться с нами просто написав текст ниже:")

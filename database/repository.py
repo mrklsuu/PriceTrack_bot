@@ -30,8 +30,8 @@ async def insert_to_users_table(userid: str):
             await sess.close()
 
 
-async def insert_product(user_id: str, product: str, url: str):
-    product_pos = Products(user_id=user_id, product=product,url=url, new_price=423424, last_price=54254)
+async def insert_product(user_id: str, product: str, url: str, new_price: float):
+    product_pos = Products(user_id=user_id, product=product,url=url, new_price=new_price, last_price=54254)
     async with session() as sess:
         try:
             sess.add(product_pos)
@@ -64,14 +64,15 @@ async def take_products(user_id_: str, page: int):
         if len(positions) != 0:
             for product in positions:
                 if product.user_id == user_id_:
-                    list_of_products.append([product.product, product.id])
+                    if product.product:
+                        product_name = product.product
+                    else:
+                        product_name = "Без названия"
+                    list_of_products.append([product_name, product.id])
             start = page * 3
             end = start + 3
-            await sess.close()
             return list_of_products[start:end]
 
-
-        await sess.close()
         return None
 
 
@@ -84,7 +85,7 @@ async def take_product_info(id_):
             for i in range(len(positions)):
                 if str(positions[i].id) == id_:
                     await sess.close()
-                    return positions[i].url
+                    return positions[i].url, positions[i].new_price
 
         await sess.close()
         return None
